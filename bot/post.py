@@ -87,12 +87,12 @@ def main():
         return print("Not posting: bot/STOP exists, or the two Bluesky secrets are not set.")
     me = call("com.atproto.server.createSession", body={"identifier": handle, "password": password})
     repo, token = me["did"], me["accessJwt"]
+    profile = (call(f"com.atproto.repo.listRecords?repo={repo}&collection=app.bsky.actor.profile&limit=1", token)["records"] or [{"value": {}}])[0]["value"]
+    if not (profile.get("description") and profile.get("displayName")):  # The account must say that it is automated before the first post
+        call("com.atproto.repo.putRecord", token, {"repo": repo, "collection": "app.bsky.actor.profile", "rkey": "self", "record": {**profile, "$type": "app.bsky.actor.profile", "displayName": profile.get("displayName") or "EU Tenders Daily", "description": profile.get("description") or BIO}})
     last = call(f"com.atproto.repo.listRecords?repo={repo}&collection=app.bsky.feed.post&limit=1", token)["records"]
     if last and last[0]["value"]["createdAt"][:10] == datetime.now(timezone.utc).date().isoformat():
         return print("Already posted today.")
-    profile = (call(f"com.atproto.repo.listRecords?repo={repo}&collection=app.bsky.actor.profile&limit=1", token)["records"] or [{"value": {}}])[0]["value"]
-    if not profile.get("description"):  # The account must say that it is automated before the first post
-        call("com.atproto.repo.putRecord", token, {"repo": repo, "collection": "app.bsky.actor.profile", "rkey": "self", "record": {**profile, "$type": "app.bsky.actor.profile", "description": BIO}})
     if not (post := text_for(today)):
         return print("Nothing to post today.")
     print(call("com.atproto.repo.createRecord", token, {"repo": repo, "collection": "app.bsky.feed.post", "record": record(*post)})["uri"])

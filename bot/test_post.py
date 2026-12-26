@@ -13,7 +13,7 @@ def fake(name, token=None, body=None):
         assert body["identifier"] == "me.bsky.social"
         return {"did": "did:x", "accessJwt": "t"}
     if "listRecords" in name:
-        return {"records": posts if "feed.post" in name else []}
+        return {"records": posts if "feed.post" in name else [{"value": b["record"]} for b in sent if b["collection"] == "app.bsky.actor.profile"]}
     sent.append(body)
     return {"uri": "at://ok"}
 
